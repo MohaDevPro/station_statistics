@@ -80,9 +80,9 @@ class PDFController {
     );
   }
 
-  static const baseColor = PdfColors.teal;
-  static const accentColor = PdfColors.blueGrey900;
-  static const _darkColor = PdfColors.blueGrey800;
+  static const baseColor = PdfColor.fromInt(0xFF1767E8);
+  static const accentColor = PdfColor.fromInt(0xFF10203A);
+  static const _darkColor = PdfColor.fromInt(0xFF10203A);
   pw.Widget _contentFooter(pw.Context context, double _total) {
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -145,8 +145,8 @@ class PDFController {
       "Total Price"
     ];
 
-    var baseColor = PdfColors.teal;
-    var accentColor = PdfColors.blueGrey900;
+    var baseColor = PdfColor.fromInt(0xFF1767E8);
+    var accentColor = PdfColor.fromInt(0xFF10203A);
     return pw.Table.fromTextArray(
       border: null,
       cellAlignment: pw.Alignment.centerLeft,
@@ -245,7 +245,7 @@ class PDFController {
                       style: pw.TextStyle(
                         color: baseColor,
                         fontWeight: pw.FontWeight.bold,
-                        fontSize: 30,
+                        fontSize: 21,
                       ),
                     ),
                   ),

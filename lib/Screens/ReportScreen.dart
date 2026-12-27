@@ -48,6 +48,20 @@ class _ReportState extends State<Report> {
       initialDate: first ? from : to,
       firstDate: DateTime(2021),
       lastDate: DateTime.now(),
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: ColorScheme.light(primary: ink, onSurface: ink),
+          dialogTheme: DialogTheme(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28))),
+          textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                  primary: blue,
+                  textStyle: type(16, weight: FontWeight.w700)
+                      .copyWith(fontFamily: 'Plex'))),
+        ),
+        child: child,
+      ),
     );
     if (date == null) return;
     if (first)

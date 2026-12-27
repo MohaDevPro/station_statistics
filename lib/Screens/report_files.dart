@@ -192,11 +192,11 @@ class ReportFiles {
     );
   }
 
-  var baseColor = PdfColors.teal;
-  var accentColor = PdfColors.blueGrey900;
+  var baseColor = PdfColor.fromInt(0xFF1767E8);
+  var accentColor = PdfColor.fromInt(0xFF10203A);
 
   pw.Widget _contentFooter(pw.Context context, double _total) {
-    const _darkColor = PdfColors.blueGrey800;
+    const _darkColor = PdfColor.fromInt(0xFF10203A);
     const _lightColor = PdfColors.white;
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -258,8 +258,8 @@ class ReportFiles {
       "Price For Liter",
       "Total Price"
     ];
-    var baseColor = PdfColors.teal;
-    var accentColor = PdfColors.blueGrey900;
+    var baseColor = PdfColor.fromInt(0xFF1767E8);
+    var accentColor = PdfColor.fromInt(0xFF10203A);
     return pw.Table.fromTextArray(
       border: null,
       cellAlignment: pw.Alignment.centerLeft,
