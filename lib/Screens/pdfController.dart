@@ -241,11 +241,11 @@ class PDFController {
                     padding: const pw.EdgeInsets.only(left: 20),
                     alignment: pw.Alignment.centerLeft,
                     child: pw.Text(
-                      'INVOICE',
+                      'SALES REPORT',
                       style: pw.TextStyle(
                         color: baseColor,
                         fontWeight: pw.FontWeight.bold,
-                        fontSize: 40,
+                        fontSize: 30,
                       ),
                     ),
                   ),
@@ -261,14 +261,15 @@ class PDFController {
                     height: 50,
                     child: pw.DefaultTextStyle(
                       style: pw.TextStyle(
-                        color: _darkColor,
+                        color: PdfColors.white,
                         fontSize: 12,
                       ),
                       child: pw.GridView(
                         crossAxisCount: 2,
                         children: [
-                          pw.Text('Invoice #'),
-                          pw.Text(invoiceNumber.toString()),
+                          if (invoiceNumber != null) pw.Text('Invoice #'),
+                          if (invoiceNumber != null)
+                            pw.Text(invoiceNumber.toString()),
                           pw.Text('Date:'),
                           pw.Text(_formatDate(DateTime.now())),
                         ],
@@ -284,7 +285,7 @@ class PDFController {
                 children: [
                   pw.BarcodeWidget(
                     data:
-                        'Invoice: ${invoiceNumber.toString()} \n Date: ${_formatDate(DateTime.now())}',
+                        '${invoiceNumber == null ? 'Sales report' : 'Invoice: $invoiceNumber'} \n Date: ${_formatDate(DateTime.now())}',
                     width: 60,
                     height: 60,
                     barcode: pw.Barcode.qrCode(),

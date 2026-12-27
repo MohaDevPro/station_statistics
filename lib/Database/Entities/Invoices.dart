@@ -22,7 +22,7 @@ class Invoice {
   });
 
   String getIndex(int index, int row) {
-    final intl.DateFormat formatter = intl.DateFormat('yyyy-MM-dd hh:mm:ss');
+    final intl.DateFormat formatter = intl.DateFormat('yyyy-MM-dd HH:mm:ss');
     switch (index) {
       case 0:
         return (row + 1).toString();

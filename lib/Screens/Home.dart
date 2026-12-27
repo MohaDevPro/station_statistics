@@ -8,8 +8,9 @@ import 'package:station_statistics/Services/user_preferences.dart';
 
 import '../Database/Entities/Invoices.dart';
 import '../Services/LocalDB.dart';
-import '../constaint.dart';
+import '../ui/look.dart';
 
+/// A new sale: the fuel, the litres, save.
 class Home extends StatefulWidget {
   Home({Key key}) : super(key: key);
 
@@ -18,375 +19,239 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
-  var total = 0.0;
+  int selected = 0;
+  double litres = 0;
+  bool saving = false;
 
-  var selected = -1;
-  var price = 0.0;
-  var formKey = GlobalKey<FormState>();
-  UserPreferences userPreferences = UserPreferences();
-  TextEditingController controller = TextEditingController();
-  var fn = FocusNode();
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Home'),
-        centerTitle: true,
-        leading: IconButton(
-            icon: Icon(
-              Icons.logout,
-              textDirection: TextDirection.ltr,
-            ),
-            onPressed: () {
-              UserPreferences().deleteUser();
-              Get.off(() => Login());
-            }),
+  Fuel get fuel => fuels[selected];
+  double get total => priceOf(fuel, litres);
+
+  Future<void> save() async {
+    if (saving) return;
+    if (litres == 0) return say(context, 'اختر الكمية أولا', ok: false);
+    saving = true;
+    final sum = total;
+    final id = await LocalDB().appDatabaseCache.invoiceDAO.insertInvoice(
+          Invoice(
+            type: fuel.name,
+            price: fuel.price,
+            quantity: litres,
+            timeStamp: DateTime.now().microsecondsSinceEpoch,
+            totalPrice: sum,
+            isSaved: false,
+          ),
+        );
+    saving = false;
+    if (!mounted) return;
+    if (id <= 0) return say(context, 'لم يتم الحفظ، حاول مرة أخرى', ok: false);
+    setState(() => litres = 0);
+    say(context, 'تم حفظ العملية: ${money(sum)}');
+  }
+
+  /// Any quantity, also parts of a litre.
+  Future<void> typeLitres() async {
+    final field =
+        TextEditingController(text: litres == 0 ? '' : litresText(litres));
+    final typed = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        title: Text('الكمية باللتر', style: type(20, weight: FontWeight.w700)),
+        content: TextField(
+          controller: field,
+          autofocus: true,
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.ltr,
+          style: type(44, weight: FontWeight.w700),
+          keyboardType: TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'^\d{0,4}\.?\d{0,2}'))
+          ],
+          onSubmitted: (v) => Navigator.pop(context, v),
+        ),
         actions: [
-          IconButton(
-              icon: Icon(Icons.stacked_bar_chart),
-              onPressed: () {
-                Get.to(() => Report(), preventDuplicates: true);
-              }),
-          if (userPreferences.getUser().type == 0)
-            IconButton(
-                icon: Icon(Icons.person_add_sharp),
-                onPressed: () {
-                  Get.to(() => AddUsers(), preventDuplicates: true);
-                }),
-        ],
-      ),
-      body: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: () {
-                    setState(() {
-                      selected = 0;
-                      price = 2.33;
-                      if (controller.text != '') {
-                        total = price * double.parse(controller.text);
-                        total = double.parse(total.toStringAsFixed(2));
-                      }
-                    });
-                  },
-                  child: Card(
-                    color: selected == 0 ? Colors.blue.shade100 : Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20)),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // Icon(
-                        //   Icons.local_gas_station_outlined,
-                        //   size: 60,
-                        // ),
-                        Image.asset(
-                          "assets/gas.png",
-                          width: 100,
-                          height: 100,
-                          fit: BoxFit.fitWidth,
-                        ),
-                        Text(
-                          '95',
-                          style: TextStyle(
-                            color: Colors.blue,
-                            fontSize: 40,
-                          ),
-                        )
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: InkWell(
-                  onTap: () {
-                    setState(() {
-                      selected = 1;
-                      price = 2.18;
-                      if (controller.text != '') {
-                        total = price * double.parse(controller.text);
-                        total = double.parse(total.toStringAsFixed(2));
-                      }
-                    });
-                  },
-                  child: Card(
-                    color: selected == 1 ? Colors.blue.shade100 : Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20)),
-                    child: Padding(
-                      padding: EdgeInsets.all(15),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset(
-                            "assets/gas2.png",
-                            width: 90,
-                            height: 90,
-                            fit: BoxFit.fitWidth,
-                          ),
-                          Text(
-                            '91',
-                            style: TextStyle(
-                              color: Colors.blue,
-                              fontSize: 40,
-                            ),
-                          )
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: InkWell(
-                  onTap: () {
-                    setState(() {
-                      selected = 2;
-                      price = 0.52;
-                      if (controller.text != '') {
-                        total = price * double.parse(controller.text);
-                        total = double.parse(total.toStringAsFixed(2));
-                      }
-                    });
-                  },
-                  child: Card(
-                    color: selected == 2 ? Colors.blue.shade100 : Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20)),
-                    child: Padding(
-                      padding: EdgeInsets.all(15),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset(
-                            "assets/gas3.png",
-                            width: 90,
-                            height: 90,
-                            fit: BoxFit.fitWidth,
-                          ),
-                          Text(
-                            'D',
-                            style: TextStyle(
-                              color: Colors.blue,
-                              fontSize: 40,
-                            ),
-                          )
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          RichText(
-              softWrap: true,
-              text: TextSpan(children: [
-                TextSpan(
-                    text: "Total: ",
-                    style: TextStyle(color: Colors.black, fontSize: 20)),
-                TextSpan(
-                    text: "$total",
-                    style: TextStyle(
-                      color: Colors.blue,
-                      fontSize: 40,
-                    ))
-              ])),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              Expanded(
-                child: Card(
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20)),
-                  child: Padding(
-                    padding: EdgeInsets.all(30),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Price',
-                          style: TextStyle(
-                            color: Colors.blue,
-                            fontSize: 30,
-                          ),
-                        ),
-                        Text(
-                          '$price',
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontSize: 20,
-                          ),
-                        )
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Card(
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20)),
-                  child: Padding(
-                    padding: EdgeInsets.all(15),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Quantity',
-                          style: TextStyle(
-                            color: Colors.blue,
-                            fontSize: 20,
-                          ),
-                        ),
-                        Form(
-                          key: formKey,
-                          child: Container(
-                            width: Get.width / 3,
-                            child: TextFormField(
-                              controller: controller,
-                              // decoration: inputStyle(
-                              //     labelText: "Quantity",
-                              //     prefixIcon: Icon(Icons.text_fields)),
-                              autofocus: false, textAlign: TextAlign.center,
-                              focusNode: fn,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.allow(
-                                    RegExp('.[0-9]*')),
-                              ],
-                              validator: (v) {
-                                if (v.isEmpty)
-                                  return 'required';
-                                // else if (v.length < 9)
-                                //   return ' أقل من 9 أرقام';
-                                else
-                                  return null;
-                              },
-                              onChanged: (value) {
-                                if (value != '') {
-                                  setState(() {
-                                    total = price * double.parse(value);
-                                    total =
-                                        double.parse(total.toStringAsFixed(2));
-                                  });
-                                } else {
-                                  setState(() {
-                                    total = 0.0;
-                                  });
-                                }
-                              },
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.done,
-                              maxLength: 30,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              print(
-                  'formKey.currentState.validate() ${formKey.currentState.validate()}');
-              if (selected != -1 &&
-                  formKey.currentState.validate() &&
-                  int.parse(controller.text) != 0) {
-                var result =
-                    await LocalDB().appDatabaseCache.invoiceDAO.insertInvoice(
-                          Invoice(
-                            type: selected == 0
-                                ? '95'
-                                : selected == 1
-                                    ? '91'
-                                    : 'D',
-                            price: price,
-                            quantity: double.parse(controller.text),
-                            timeStamp: DateTime.now().microsecondsSinceEpoch,
-                            totalPrice: total,
-                            isSaved: false,
-                          ),
-                        );
-                print("result $result");
-                if (result > 0) {
-                  setState(() {
-                    price = 0.0;
-                    total = 0.0;
-                    controller.text = '';
-                    selected = -1;
-                  });
-                  showDialog(
-                    context: context,
-                    builder: (context) => CustomDialog(
-                      message: 'Saved',
-                      confirmButton: () {
-                        Get.back();
-                      },
-                      cancelButton: false,
-                      color: Color(0xFF2BBF8A),
-                      confirmButtonTitle: 'Ok',
-                      icon: Icons.check_circle,
-                    ),
-                  );
-                } else {
-                  showDialog(
-                    context: context,
-                    builder: (context) => CustomDialog(
-                      message: 'Field to save. Try again',
-                      confirmButton: () {
-                        Get.back();
-                      },
-                      cancelButton: false,
-                      color: Colors.redAccent,
-                      confirmButtonTitle: 'Ok',
-                      icon: Icons.cancel,
-                    ),
-                  );
-                }
-              } else {
-                showDialog(
-                  context: context,
-                  builder: (context) => CustomDialog(
-                    message: "Please choose type",
-                    confirmButton: () {
-                      Get.back();
-                    },
-                    color: Colors.blue.shade300,
-                    cancelButton: false,
-                    confirmButtonTitle: 'Ok',
-                  ),
-                );
-              }
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Text("Save"),
-            ),
-            style: ButtonStyle(
-              elevation: MaterialStateProperty.all(0.0),
-              backgroundColor: MaterialStateProperty.all(Colors.blue.shade300),
-              shape: MaterialStateProperty.all(
-                RoundedRectangleBorder(
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(12),
-                    bottomRight: Radius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          TextButton(
+              onPressed: () => Navigator.pop(context, field.text),
+              child: Text('تم',
+                  style: type(18, color: blue, weight: FontWeight.w700))),
         ],
       ),
     );
+    if (typed != null && mounted)
+      setState(() => litres = double.tryParse(typed) ?? 0);
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAdmin = UserPreferences().getUser().type == 0;
+    return Scaffold(
+      body: SafeArea(
+        child: FitPage(
+          least: 580,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 14, 20, 20),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    Expanded(
+                        child: Text('بيع جديد',
+                            style: type(28, weight: FontWeight.w700))),
+                    if (isAdmin) ...[
+                      RoundButton(Icons.person_add_alt_1_rounded, 'إضافة بائع',
+                          () => Get.to(() => AddUsers())),
+                      SizedBox(width: 10),
+                    ],
+                    RoundButton(Icons.bar_chart_rounded, 'التقرير',
+                        () => Get.to(() => Report())),
+                    SizedBox(width: 10),
+                    RoundButton(Icons.logout_rounded, 'خروج', () {
+                      UserPreferences().deleteUser();
+                      Get.off(() => Login());
+                    }),
+                  ]),
+                  SizedBox(height: 20),
+                  Row(children: [
+                    for (var i = 0; i < fuels.length; i++) ...[
+                      if (i > 0) SizedBox(width: 12),
+                      Expanded(child: _fuel(i)),
+                    ]
+                  ]),
+                  SizedBox(height: 16),
+                  Expanded(child: _quantity()),
+                  SizedBox(height: 16),
+                  _total(),
+                ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _fuel(int i) {
+    final f = fuels[i], on = i == selected;
+    // White on yellow is hard to read.
+    final front = !on || f.name == '91' ? ink : Colors.white;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: GestureDetector(
+        onTap: () => setState(() => selected = i),
+        child: Container(
+          padding: EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+              color: on ? f.tint : Colors.white,
+              borderRadius: BorderRadius.circular(24)),
+          child: Column(children: [
+            Container(
+                padding: EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                    color: on ? Colors.white : ground, shape: BoxShape.circle),
+                child: Image.asset(f.asset, width: 40, height: 40)),
+            SizedBox(height: 6),
+            Text(f.name,
+                style: type(30,
+                    height: 1.2, weight: FontWeight.w700, color: front)),
+            Text('${f.price}', style: type(15, color: on ? front : soft)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _quantity() => Container(
+        padding: EdgeInsets.all(22),
+        decoration: BoxDecoration(
+            color: Colors.white, borderRadius: BorderRadius.circular(28)),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('الكمية باللتر',
+              style: type(16, color: soft, weight: FontWeight.w500)),
+          Expanded(
+            child: Row(children: [
+              _step(Icons.remove, 'أقل',
+                  () => setState(() => litres = litres > 1 ? litres - 1 : 0)),
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: typeLitres,
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(litresText(litres),
+                          key: Key('litres'),
+                          style:
+                              type(92, height: 1.1, weight: FontWeight.w700))),
+                ),
+              ),
+              _step(Icons.add, 'أكثر', () => setState(() => litres += 1)),
+            ]),
+          ),
+          Row(children: [
+            for (final q in [10.0, 20.0, 40.0, 60.0]) ...[
+              if (q > 10) SizedBox(width: 8),
+              Expanded(child: _quick(q)),
+            ]
+          ]),
+        ]),
+      );
+
+  Widget _step(IconData icon, String label, VoidCallback go) => Tooltip(
+        message: label,
+        child: Material(
+            color: ground,
+            shape: CircleBorder(),
+            child: InkWell(
+                customBorder: CircleBorder(),
+                onTap: go,
+                child: Padding(
+                    padding: EdgeInsets.all(15),
+                    child: Icon(icon, color: ink, size: 28)))),
+      );
+
+  Widget _quick(double q) {
+    final on = q == litres;
+    return GestureDetector(
+        onTap: () => setState(() => litres = q),
+        child: Container(
+            padding: EdgeInsets.symmetric(vertical: 11),
+            decoration: BoxDecoration(
+                color: on ? blue : ground,
+                borderRadius: BorderRadius.circular(14)),
+            child: Text(litresText(q),
+                textAlign: TextAlign.center,
+                style: type(18,
+                    weight: FontWeight.w600, color: on ? Colors.white : ink))));
+  }
+
+  Widget _total() => Container(
+        padding: EdgeInsets.fromLTRB(22, 18, 22, 20),
+        decoration:
+            BoxDecoration(color: ink, borderRadius: BorderRadius.circular(28)),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('المجموع', style: type(15, color: Colors.white70)),
+              SizedBox(height: 4),
+              Text('سعر اللتر ${fuel.price}',
+                  style: type(15, color: Colors.white70)),
+            ]),
+            SizedBox(width: 12),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text(money(total),
+                    key: Key('total'),
+                    style: type(46,
+                        color: Colors.white,
+                        height: 1.1,
+                        weight: FontWeight.w700)),
+              ),
+            ),
+          ]),
+          SizedBox(height: 16),
+          WideButton('حفظ العملية', save),
+        ]),
+      );
 }
